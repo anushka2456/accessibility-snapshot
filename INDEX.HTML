@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Accessibility Snapshot — Upgrade</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;background:#f4f6fb;margin:0;padding:18px}
+    .container{max-width:1100px;margin:0 auto}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .col-left{flex:0 0 360px}
+    .col-right{flex:1}
+    textarea{width:100%;height:140px;padding:8px;border-radius:6px;border:1px solid #d7e0f3}
+    button{padding:8px 10px;border-radius:6px;border:1px solid #cbd7f0;background:#fff;cursor:pointer}
+    .primary{background:#2b6ed0;color:#fff;border-color:#245bb5}
+    .success{background:#2f9d4a;color:#fff;border-color:#2c8b42}
+    .muted{color:#6b7280;font-size:13px}
+    .panel{background:#fff;padding:12px;border-radius:8px;border:1px solid #e6eefc}
+    .preview{background:#fff;padding:10px;border-radius:6px;border:1px solid #e9f0ff;max-height:360px;overflow:auto}
+    .issue-critical{border-left:4px solid #d43;background:#fff4f4;padding:10px;border-radius:6px;margin-bottom:8px}
+    .issue-warning{border-left:4px solid #f59e0b;background:#fffaf0;padding:10px;border-radius:6px;margin-bottom:8px}
+    .issue-info{border-left:4px solid #0b63d1;background:#eef6ff;padding:10px;border-radius:6px;margin-bottom:8px}
+    pre.code{background:#0b1220;color:#dbeafe;padding:8px;border-radius:6px;overflow:auto;white-space:pre-wrap}
+    .small{font-size:13px}
+    .score{display:inline-block;width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#063;background:#e8f8ee;border:4px solid #dff6e8}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Accessibility Snapshot — Upgrade</h2>
+    <div class="muted">Paste HTML, run checks, preview safe auto-fixes, copy fix snippets, and print report.</div>
+
+    <div style="height:14px"></div>
+
+    <div class="row">
+      <div class="col-left">
+        <div class="panel">
+          <label class="small">Paste page HTML</label>
+          <textarea id="htmlInput" placeholder="Paste HTML here or use Load sample"></textarea>
+          <div style="height:8px"></div>
+          <div class="toolbar">
+            <button id="loadSampleBtn">Load sample</button>
+            <button id="runBtn" class="primary">Run Check</button>
+            <button id="autoFixBtn" class="success">Auto-Fix Suggested</button>
+            <button id="clearBtn">Clear</button>
+          </div>
+          <div style="height:8px"></div>
+          <div class="muted small">Tip: This tool scans pasted HTML (client-side). For live pages, paste their HTML markup to avoid CORS limits.</div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="panel small">
+          <strong>Quick checks</strong>
+          <ul>
+            <li>Missing image alt attributes (critical)</li>
+            <li>Form controls without labels (critical)</li>
+            <li>Missing lang attribute (warning)</li>
+            <li>Heading order & h1 presence (warning)</li>
+            <li>Non-descriptive link text (warning)</li>
+            <li>Inline color contrast heuristic (warning)</li>
+            <li>Tabindex misuse & non-semantic interactive elements (info)</li>
+            <li>Media without captions (warning)</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div class="col-right">
+        <div class="panel" style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>Report</strong><div class="muted small">Issues grouped by severity</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small muted">Score</div>
+              <div id="scoreBadge" class="score">—</div>
+            </div>
+          </div>
+          <div id="reportArea" style="margin-top:10px;max-height:340px;overflow:auto"></div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="printBtn" class="success">Print / Save PDF</button>
+            <button id="copyReportBtn">Copy Report Text</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px">
+          <div style="flex:1" class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>Before</strong>
+              <button id="copyBeforeBtn">Copy</button>
+            </div>
+            <div id="beforePreview" class="preview" style="margin-top:8px"></div>
+          </div>
+
+          <div style="flex:1" class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>After (preview)</strong>
+              <button id="copyAfterBtn">Copy</button>
+            </div>
+            <div id="afterPreview" class="preview" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div style="height:12px"></div>
+    <div class="muted small">When the report appears: use "Copy fix" on items to copy suggested code. Auto-Fix replaces the input with a safe preview if you confirm.</div>
+  </div>
+
+<script>
+(function(){
+  // ------- Elements -------
+  var htmlInput = document.getElementById('htmlInput');
+  var loadSampleBtn = document.getElementById('loadSampleBtn');
+  var runBtn = document.getElementById('runBtn');
+  var autoFixBtn = document.getElementById('autoFixBtn');
+  var clearBtn = document.getElementById('clearBtn');
+  var reportArea = document.getElementById('reportArea');
+  var beforePreview = document.getElementById('beforePreview');
+  var afterPreview = document.getElementById('afterPreview');
+  var scoreBadge = document.getElementById('scoreBadge');
+  var printBtn = document.getElementById('printBtn');
+  var copyReportBtn = document.getElementById('copyReportBtn');
+  var copyBeforeBtn = document.getElementById('copyBeforeBtn');
+  var copyAfterBtn = document.getElementById('copyAfterBtn');
+
+  // ------- Samples (safe ASCII strings) -------
+  var SAMPLES = [
+    '<!doctype html>\\n<html>\\n<head><title>Messy Club Site</title></head>\\n<body>\\n<header><h3>Welcome</h3></header>\\n<img src=\"hero.jpg\">\\n<p>Click <a href=\"#\">here</a> to learn more.</p>\\n<form>\\n  <input type=\"text\" placeholder=\"Email\">\\n  <input type=\"password\" id=\"pw\">\\n  <button onclick=\"submitForm()\">Send</button>\\n</form>\\n<div role=\"button\" onclick=\"open()\">Open</div>\\n</body>\\n</html>',
+    '<html>\\n<head></head>\\n<body>\\n<img src=\"team.jpg\" alt=\"\">\\n<h1>Our Team</h1>\\n<h3>Members</h3>\\n<a href=\"/docs\">Download</a>\\n<video src=\"talk.mp4\"></video>\\n</body>\\n</html>'
+  ];
+
+  // ------- Utility functions -------
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ alert('Copied to clipboard'); }, function(){ alert('Copy failed'); });
+    } else {
+      alert('Clipboard not available');
+    }
+  }
+
+  function escapeHtml(s){
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // simple sRGB -> linear -> luminance -> contrast ratio helpers
+  function srgbToLinear(c){
+    c = c / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+  function luminance(r,g,b){ return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b); }
+  function contrastRatio(rgb1, rgb2){
+    var L1 = luminance(rgb1[0],rgb1[1],rgb1[2]);
+    var L2 = luminance(rgb2[0],rgb2[1],rgb2[2]);
+    var high = Math.max(L1,L2), low = Math.min(L1,L2);
+    return (high + 0.05) / (low + 0.05);
+  }
+  function parseRgbString(s){
+    if(!s) return null;
+    s = s.trim();
+    if(s.indexOf('rgb') === 0){
+      var m = s.match(/rgba?\\(([^)]+)\\)/i);
+      if(!m) return null;
+      var parts = m[1].split(',').slice(0,3).map(function(p){ return parseInt(p.trim(),10); });
+      if(parts.every(function(n){ return !isNaN(n); })) return parts;
+      return null;
+    }
+    if(s.indexOf('#') === 0){
+      var hex = s.slice(1);
+      if(hex.length === 3) hex = hex.split('').map(function(h){ return h+h; }).join('');
+      if(hex.length === 6){
+        var r = parseInt(hex.slice(0,2),16);
+        var g = parseInt(hex.slice(2,4),16);
+        var b = parseInt(hex.slice(4,6),16);
+        return [r,g,b];
+      }
+      return null;
+    }
+    return null;
+  }
+
+  // sanitize minimal preview: remove script tags and inline on* handlers
+ function sanitizeForPreview(s){
+  // remove <script> tags and on* inline handlers (very small sanitiser for preview)
+  // uses safe regex patterns — do NOT add extra backslashes here.
+  return String(s || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/on\w+=["'][^"']*["']/gi, '');
+}
+
+
+  // ------- Core checks (similar to earlier) -------
+  function runChecks(){
+    var raw = htmlInput.value || '';
+    if(!raw.trim()){ alert('Paste page HTML first.'); return; }
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(raw, 'text/html');
+
+    // show before preview
+    beforePreview.innerHTML = sanitizeForPreview(doc.documentElement ? doc.documentElement.outerHTML : raw);
+
+    var issues = [];
+    var score = 100;
+
+    // 1) lang
+    var htmlEl = doc.querySelector('html');
+    if(!htmlEl || !htmlEl.getAttribute('lang')){
+      issues.push({sev:'warning', title:'Document language missing', detail:'Add lang attribute to <html> (e.g. <html lang=\"en\">)', fix:'<html lang=\"en\">', loc:'<html>'});
+      score -= 4;
+    }
+
+    // 2) images alt
+    var imgs = Array.prototype.slice.call(doc.querySelectorAll('img'));
+    imgs.forEach(function(img){
+      var alt = img.getAttribute('alt');
+      if(alt === null || alt === undefined || (typeof alt === 'string' && alt.trim() === '')){
+        issues.push({sev:'critical', title:'Image missing alt or empty alt', detail:'Image has no alt text. Provide descriptive alt or alt=\"\" for decorative images.', fix:'<img src=\"'+(img.getAttribute('src')||'')+'\" alt=\"Describe image\">', loc: img.outerHTML});
+        score -= 6;
+      }
+    });
+
+    // 3) form controls missing labels
+    var inputs = Array.prototype.slice.call(doc.querySelectorAll('input,textarea,select'));
+    inputs.forEach(function(i){
+      if(i.type === 'hidden') return;
+      var id = i.id;
+      var hasLabel = id && doc.querySelector('label[for=\"'+id+'\"]');
+      var hasAria = i.getAttribute('aria-label') || i.getAttribute('aria-labelledby');
+      if(!hasLabel && !hasAria){
+        issues.push({sev:'critical', title:'Form control missing label', detail:'Form control has no label or aria-label. Add a label for accessibility.', fix:'<label for=\"ID\">Label</label>\\n'+i.outerHTML, loc: i.outerHTML});
+        score -= 7;
+      }
+    });
+
+    // 4) headings & h1
+    var headings = Array.prototype.slice.call(doc.querySelectorAll('h1,h2,h3,h4,h5,h6'));
+    var headingLevels = headings.map(function(h){ return +h.tagName.slice(1); });
+    if(headings.length === 0){
+      issues.push({sev:'warning', title:'No headings', detail:'No heading tags detected. Use headings to structure content (h1->h2->h3).', fix:'Add <h1>Page title</h1>', loc:'body'});
+      score -= 3;
+    } else {
+      var h1s = headings.filter(function(h){ return h.tagName.toLowerCase() === 'h1'; });
+      if(h1s.length === 0){ issues.push({sev:'warning', title:'Missing <h1>', detail:'No <h1> found; include a single top-level <h1>.', fix:'<h1>Page title</h1>', loc:'headings'}); score -= 3; }
+      if(h1s.length > 1){ issues.push({sev:'warning', title:'Multiple <h1>', detail:'Multiple <h1> tags present. Use a single top-level <h1>.', fix:'Use one <h1> only', loc:'headings'}); score -= 2; }
+      for(var i=1;i<headingLevels.length;i++){
+        if(headingLevels[i] > headingLevels[i-1] + 1){
+          issues.push({sev:'warning', title:'Skipped heading level', detail:'Heading jumps levels (e.g., h2 -> h4). Keep predictable hierarchy.', fix:'Adjust tags to proper levels', loc: headings[i].outerHTML});
+          score -= 2;
+          break;
+        }
+      }
+    }
+
+    // 5) link text
+    var links = Array.prototype.slice.call(doc.querySelectorAll('a'));
+    links.forEach(function(a){
+      var t = (a.textContent || '').trim();
+      if(!t){
+        issues.push({sev:'warning', title:'Link with empty text', detail:'Link has no visible text. Provide descriptive text.', fix:'<a href=\"#\">Descriptive text</a>', loc: a.outerHTML});
+        score -= 2;
+      } else if(/click here|read more|more info|link/i.test(t.toLowerCase())){
+        issues.push({sev:'warning', title:'Non-descriptive link text', detail:'Link text is not informative out of context. Use descriptive link text.', fix:'Replace with descriptive text such as "Read refund policy"', loc: a.outerHTML});
+        score -= 1;
+      }
+    });
+
+    // 6) tabindex misuse
+    var tabbables = Array.prototype.slice.call(doc.querySelectorAll('[tabindex]'));
+    tabbables.forEach(function(el){
+      var tv = el.getAttribute('tabindex');
+      if(tv && Number(tv) > 0){
+        issues.push({sev:'info', title:'Positive tabindex detected', detail:'Element uses positive tabindex. Avoid positive tabindex; use native elements or tabindex=\"0\" only when needed.', fix:'Remove positive tabindex', loc: el.outerHTML});
+        score -= 1;
+      }
+    });
+
+    // 7) role=button on non-buttons
+    var roleButtons = Array.prototype.slice.call(doc.querySelectorAll('[role=\"button\"]'));
+    roleButtons.forEach(function(rb){
+      if(rb.tagName.toLowerCase() !== 'button'){
+        issues.push({sev:'info', title:'Non-button element with role=\"button\"', detail:'Element uses role=\"button\" but is not a native button. Ensure keyboard handlers exist.', fix:'Use <button> or add keyboard handlers', loc: rb.outerHTML});
+        score -= 1;
+      }
+    });
+
+    // 8) media captions
+    var vids = Array.prototype.slice.call(doc.querySelectorAll('video,audio'));
+    vids.forEach(function(m){
+      var hasTrack = m.querySelector && m.querySelector('track[kind=\"captions\"], track[kind=\"subtitles\"]');
+      if(!hasTrack){
+        issues.push({sev:'warning', title:'Media missing captions', detail:'Video/audio element lacks captions or a linked transcript.', fix:'Add <track kind=\"captions\" src=\"captions.vtt\"> or provide transcript', loc: m.outerHTML});
+        score -= 3;
+      }
+    });
+
+    // 9) inline style contrast heuristic
+    var withStyle = Array.prototype.slice.call(doc.querySelectorAll('[style]'));
+    withStyle.forEach(function(el){
+      var style = el.getAttribute('style') || '';
+      var fgMatch = style.match(/color:\\s*([^;]+)/i);
+      var bgMatch = style.match(/background(?:-color)?:\\s*([^;]+)/i);
+      if(fgMatch){
+        var fg = parseRgbString(fgMatch[1].trim());
+        var bg = [255,255,255];
+        if(bgMatch){
+          var bgp = parseRgbString(bgMatch[1].trim());
+          if(bgp) bg = bgp;
+        }
+        if(fg && bg){
+          var cr = contrastRatio(fg,bg);
+          if(cr < 4.5){
+            issues.push({sev:'warning', title:'Low color contrast (inline style)', detail:'Contrast ratio is '+cr.toFixed(2)+' (<4.5). Adjust colors for readability.', fix:'Use higher contrast colors (>=4.5)', loc: el.outerHTML});
+            score -= 2;
+          }
+        }
+      }
+    });
+
+    // 10) suspicious ARIA usage
+    var ariaEls = Array.prototype.slice.call(doc.querySelectorAll('[aria-hidden], [role]')).filter(function(e){
+      if(e.hasAttribute('aria-hidden') && e.getAttribute('aria-hidden') === 'false') return true;
+      return false;
+    });
+    ariaEls.forEach(function(ae){
+      issues.push({sev:'info', title:'Suspicious ARIA attribute', detail:'Element has ARIA attribute value that may be misused. Review semantics and ARIA values.', fix:'Review ARIA usage or prefer native semantics', loc: ae.outerHTML});
+      score -= 1;
+    });
+
+    // 11) skip link / landmarks
+    if(!doc.querySelector('a.skip-to-content, a[href=\"#main\"], main, nav, header, footer')){
+      issues.push({sev:'info', title:'No skip link or landmarks detected', detail:'Add a skip-to-content link and use semantic landmarks such as <main>, <nav>.', fix:'<a class=\"skip-to-content\" href=\"#main\">Skip to content</a> and <main id=\"main\">...</main>', loc:'page-level'});
+      score -= 1;
+    }
+
+    displayReport(issues, doc, raw, score);
+  }
+
+  // display report grouped by severity, attach copy-fix handlers
+  function displayReport(issues, doc, raw, score){
+    if(score < 0) score = 0;
+    scoreBadge.textContent = score + '%';
+    scoreBadge.style.color = score >= 85 ? '#2f9d4a' : (score >= 60 ? '#f59e0b' : '#d43');
+    scoreBadge.style.background = score >= 85 ? '#e8f8ee' : (score >= 60 ? '#fff7e6' : '#fff4f4');
+
+    var critical = issues.filter(function(i){ return i.sev === 'critical'; });
+    var warning = issues.filter(function(i){ return i.sev === 'warning'; });
+    var info = issues.filter(function(i){ return i.sev === 'info'; });
+
+    function renderSection(title, items, cls){
+      if(!items || items.length === 0) return '';
+      var html = '<h4 style=\"margin:8px 0 6px 0\">'+title+' ('+items.length+')</h4>';
+      for(var i=0;i<items.length;i++){
+        var it = items[i];
+        html += '<div class=\"'+cls+'\">';
+        html += '<div style=\"display:flex;justify-content:space-between;align-items:center\">';
+        html += '<div><strong>'+escapeHtml(it.title)+'</strong><div class=\"muted small\" style=\"margin-top:6px\">'+escapeHtml(it.detail)+'</div></div>';
+        html += '<div><button class=\"copy-fix-btn\" data-fix=\"'+escapeHtml(it.fix)+'\">Copy fix</button></div>';
+        html += '</div>';
+        html += '<div style=\"margin-top:8px\"><pre class=\"code\">'+escapeHtml(it.loc)+'</pre></div>';
+        html += '</div>';
+      }
+      return html;
+    }
+
+    var out = '';
+    out += renderSection('Critical', critical, 'issue-critical');
+    out += renderSection('Warnings', warning, 'issue-warning');
+    out += renderSection('Info', info, 'issue-info');
+
+    if(!out) out = '<div class=\"muted\">No issues found by heuristic checks. Manual keyboard/test review recommended.</div>';
+
+    reportArea.innerHTML = out;
+
+    // attach copy fix handlers
+    var btns = reportArea.querySelectorAll('.copy-fix-btn');
+    for(var b=0;b<btns.length;b++){
+      (function(btn){
+        btn.addEventListener('click', function(){
+          var fix = btn.getAttribute('data-fix');
+          copyText(fix);
+        });
+      })(btns[b]);
+    }
+
+    // show previews
+    beforePreview.innerHTML = sanitizeForPreview(raw);
+    afterPreview.innerHTML = sanitizeForPreview( applySafeAutofixToString(raw) );
+
+    // attach copy preview buttons
+    copyBeforeBtn.onclick = function(){ copyText(beforePreview.innerText || beforePreview.textContent || ''); };
+    copyAfterBtn.onclick = function(){ copyText(afterPreview.innerText || afterPreview.textContent || ''); };
+    copyReportBtn.onclick = function(){ copyText(reportArea.innerText || reportArea.textContent || ''); };
+  }
+
+  // safe auto-fix preview: adds lang if missing, empty alt for missing alt, labels placeholder for unlabeled inputs
+  function applySafeAutofixToString(raw){
+    try {
+      var parser = new DOMParser();
+      var doc = parser.parseFromString(raw, 'text/html');
+      var htmlEl = doc.querySelector('html');
+      if(htmlEl && !htmlEl.getAttribute('lang')){
+        htmlEl.setAttribute('lang','en');
+      }
+      var imgs = Array.prototype.slice.call(doc.querySelectorAll('img'));
+      imgs.forEach(function(img){
+        var alt = img.getAttribute('alt');
+        if(alt === null || alt === undefined){
+          img.setAttribute('alt','');
+        }
+      });
+      var inputs = Array.prototype.slice.call(doc.querySelectorAll('input,textarea,select'));
+      inputs.forEach(function(i){
+        if(i.type === 'hidden') return;
+        if(!i.id) i.id = 'a11y-id-' + Math.floor(Math.random()*100000);
+        var hasLabel = !!doc.querySelector('label[for=\"'+i.id+'\"]');
+        var hasAria = i.getAttribute('aria-label') || i.getAttribute('aria-labelledby');
+        if(!hasLabel && !hasAria){
+          var label = doc.createElement('label');
+          label.setAttribute('for', i.id);
+          label.textContent = 'Label:';
+          if(i.parentNode) i.parentNode.insertBefore(label, i);
+        }
+      });
+      return doc.documentElement.outerHTML;
+    } catch(e){
+      return raw;
+    }
+  }
+
+  // event wiring for sample/clear/print
+  loadSampleBtn.addEventListener('click', function(){
+    var idx = Math.floor(Math.random() * SAMPLES.length);
+    htmlInput.value = SAMPLES[idx];
+  });
+
+  runBtn.addEventListener('click', runChecks);
+  clearBtn.addEventListener('click', function(){ htmlInput.value=''; reportArea.innerHTML=''; beforePreview.innerHTML=''; afterPreview.innerHTML=''; scoreBadge.textContent='—'; });
+
+  autoFixBtn.addEventListener('click', function(){
+    var raw = htmlInput.value || '';
+    if(!raw.trim()){ alert('Paste page HTML first.'); return; }
+    var fixed = applySafeAutofixToString(raw);
+    afterPreview.innerHTML = sanitizeForPreview(fixed);
+    if(confirm('Previewed fixes are ready. Click OK to replace the input with fixed HTML (you can undo by reloading).')){
+      htmlInput.value = fixed;
+      runChecks();
+    }
+  });
+
+  printBtn.addEventListener('click', function(){ window.print(); });
+
+  // expose a quick smoke-test log
+  console.log('Accessibility Snapshot (upgraded) loaded. Minimal test OK earlier => upgraded UI ready.');
+
+})(); // end IIFE
+</script>
+
+</body>
+</html>
